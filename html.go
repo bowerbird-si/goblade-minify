@@ -199,16 +199,15 @@ func minifyHTML(parts []htmlPart, options HTMLOptions) string {
 	if options.Policy == PHPPolicy {
 		return phpHTML(parts, options)
 	}
-	return minifyHTMLSlice(parts, 0, matchTemplates(parts), options)
+	return string(minifyHTMLInto(nil, parts, matchTemplates(parts), options, false))
 }
 
-func minifyHTMLSlice(parts []htmlPart, base int, templateEnds map[int]int, options HTMLOptions) string {
-	var out []byte
+func minifyHTMLInto(out []byte, parts []htmlPart, templateEnds map[int]int, options HTMLOptions, inTemplate bool) []byte {
 	var pending []htmlPart
 	var left htmlPart
 	haveLeft, comment, spaced := false, false, false
 	// Only text emitted after the last visible tag can join into new markup.
-	textStart := 0
+	textStart := len(out)
 	for i := 0; i < len(parts); i++ {
 		p := parts[i]
 		if removableComment(p, options) {
@@ -218,16 +217,20 @@ func minifyHTMLSlice(parts []htmlPart, base int, templateEnds map[int]int, optio
 		if blankRaw(p) {
 			continue
 		}
-		if closeAbs, ok := templateEnds[base+i]; ok {
-			closeIdx := closeAbs - base
-			inner := minifyHTMLSlice(parts[i+1:closeIdx], base+i+1, templateEnds, options)
-			pending = append(pending, htmlPart{
-				text: p.text + inner + parts[closeIdx].text,
-				name: "template",
-				kind: html.StartTagToken,
-			})
-			i = closeIdx
-			continue
+		if !inTemplate {
+			if closeIdx, ok := templateEnds[i]; ok {
+				tpl := make([]byte, 0, len(p.text)+len(parts[closeIdx].text))
+				tpl = append(tpl, htmlPartText(p)...)
+				tpl = minifyHTMLInto(tpl, parts[i+1:closeIdx], nil, options, true)
+				tpl = append(tpl, htmlPartText(parts[closeIdx])...)
+				pending = append(pending, htmlPart{
+					text:      string(tpl),
+					kind:      html.TextToken,
+					protected: true,
+				})
+				i = closeIdx
+				continue
+			}
 		}
 		if htmlInvisiblePart(p) || p.raw && (p.name == "script" || p.name == "style") && !p.inside {
 			pending = append(pending, p)
@@ -273,7 +276,7 @@ func minifyHTMLSlice(parts []htmlPart, base int, templateEnds map[int]int, optio
 		left, haveLeft, comment, spaced = p, true, false, false
 	}
 	out, _ = htmlGap(out, pending, false, spaced)
-	return string(out)
+	return out
 }
 
 func htmlGap(out []byte, pending []htmlPart, keep, spaced bool) ([]byte, bool) {

@@ -231,6 +231,12 @@ func TestGateRegressions(t *testing.T) {
 		{"if-header-array", "if(x) ['a'].map(f)", "if(x)['a'].map(f)"},
 		{"hashbang-semicolon", "#!/usr/bin/env node\n;console.log(1)", "#!/usr/bin/env node\n;console.log(1)"},
 		{"html-comment-line", "<!--\nfoo()\n//-->", "<!--\nfoo()"},
+		{"spread-typeof-array", "[...typeof ['a']]", "[...typeof['a']]"},
+		{"spread-await-array", "[...await ['a']]", "[...await['a']]"},
+		{"annex-b-close-comment", "a()\n--> end comment\nb()", "a()\n--> end comment\nb()"},
+		{"html-comment-then-regex", "<!--\n/a +b/.test('a b')", "<!--\n/a +b/.test('a b')"},
+		{"bracket-to-dot-no-space-keyword", "obj['x']in map", "obj.x in map"},
+		{"postfix-inc-then-of-call", "x++\nof()", "x++\nof()"},
 	}
 	for _, tc := range jsCases {
 		t.Run("js/"+tc.name, func(t *testing.T) {
@@ -260,6 +266,8 @@ func TestGateRegressions(t *testing.T) {
 		{"vtab-comment-join", "<<!-- c -->b>\v", "&lt;b>\v"},
 		{"template-inline-space", "a <template><div></div></template>b", "a <template><div></div></template>b"},
 		{"template-inner-minifies", "a <template><div>  hi  </div></template>b", "a <template><div>hi</div></template>b"},
+		{"template-preserves-pre", "<template><pre>a  b</pre></template>", "<template><pre>a  b</pre></template>"},
+		{"template-preserves-pre-inline", "a <template><pre>a  b</pre></template>b", "a <template><pre>a  b</pre></template>b"},
 	}
 	for _, tc := range htmlCases {
 		t.Run("html/"+tc.name, func(t *testing.T) {
@@ -267,6 +275,11 @@ func TestGateRegressions(t *testing.T) {
 				t.Fatalf("MinifyHTML(%q) = %q, want %q", tc.in, got, tc.want)
 			}
 		})
+	}
+
+	nestedTemplates := strings.Repeat("<template>", 2048) + "a  b" + strings.Repeat("</template>", 2048)
+	if got := MinifyHTML(nestedTemplates, DefaultHTMLOptions()); got != strings.Repeat("<template>", 2048)+"a b"+strings.Repeat("</template>", 2048) {
+		t.Fatalf("nested templates unexpected output len=%d", len(got))
 	}
 
 	if Ignored("/admin%2F", []string{"admin"}) {

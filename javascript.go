@@ -16,9 +16,9 @@ const jsPunct = "!%&*()-=+[]{}|;:,.<>?/~^"
 const jsDepth = 32
 
 type jsToken struct {
-	text, gap, breakText                                   string
-	kind                                                   byte
-	line, header, valueBrace, postfix, member, fromBracket bool
+	text, gap, breakText                                          string
+	kind                                                          byte
+	line, header, valueBrace, postfix, member, fromBracket, inFor bool
 }
 
 func jsContinues(t jsToken) bool {
@@ -73,7 +73,7 @@ func jsRegexEnd(s string, i int) int {
 func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 	var tokens []jsToken
 	var prev, prevPrev jsToken
-	type paren struct{ header, functionValue bool }
+	type paren struct{ header, forHeader, functionValue bool }
 	var parens []paren
 	var braces []bool
 	closedFunctionValue := false
@@ -156,7 +156,7 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 				return nil, -1
 			}
 			kind, at = 'c', start+end+4
-		case b == '/' && (prev.kind == 0 || jsContinues(prev) || prev.header ||
+		case b == '/' && (prev.kind == 0 || prev.kind == 'h' || jsContinues(prev) || prev.header ||
 			prev.kind == 'p' && !inList(") ] .", prev.text) || line && jsEnds(prev)):
 			if end := jsRegexEnd(s, start); end > 0 {
 				kind, at = 'r', end
@@ -169,7 +169,7 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 			}
 		case jsWord(b) && jsLine(s, start) == 0:
 			kind = 'w'
-			member = prev.text == "."
+			member = prev.text == "." && prevPrev.text != "."
 			for at < len(s) && jsWord(s[at]) && jsLine(s, at) == 0 {
 				at++
 			}
@@ -181,9 +181,11 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 					postfix = true
 				}
 			case '(':
+				forHeader := !prev.member && (prev.text == "for" ||
+					prev.text == "await" && len(tokens) >= 2 && tokens[len(tokens)-2].text == "for")
 				parens = append(parens, paren{
-					header: !prev.member && (inList("if for while with switch catch", prev.text) ||
-						prev.text == "await" && len(tokens) >= 2 && tokens[len(tokens)-2].text == "for"),
+					header:        forHeader || !prev.member && inList("if while with switch catch", prev.text),
+					forHeader:     forHeader,
 					functionValue: jsFunctionValue(tokens),
 				})
 			case ')':
@@ -217,6 +219,7 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 			valueBrace: valueBrace,
 			postfix:    postfix,
 			member:     member,
+			inFor:      len(parens) > 0 && parens[len(parens)-1].forHeader,
 		}
 		tokens = append(tokens, token)
 		if kind != 'c' {
@@ -321,14 +324,14 @@ func jsEnds(t jsToken) bool {
 }
 
 func jsASI(left, right jsToken) bool {
-	if left.kind == 'h' {
+	if left.kind == 'h' || right.kind == 'h' {
 		return true
 	}
 	if !left.member && inList("return throw yield break continue", left.text) {
 		return !inList("; }", right.text)
 	}
 	if jsEnds(left) {
-		if right.kind == 'w' && !inList("in instanceof of", right.text) ||
+		if right.kind == 'w' && !inList("in instanceof", right.text) && !(right.text == "of" && right.inFor) ||
 			right.kind == 'p' && inList("( [ { + - / ! ~", right.text) || strings.ContainsRune("srt", rune(right.kind)) {
 			return true
 		}
@@ -392,7 +395,7 @@ func rewriteJS(out *strings.Builder, tokens []jsToken, depth int, collapse bool)
 		if !collapse && t.text == ";" && next.text == "}" && !meaningful.header && !inList("else do try finally :", meaningful.text) {
 			continue
 		}
-		if last.kind != 0 && (t.gap != "" || t.line) {
+		if last.kind != 0 && (t.gap != "" || t.line || last.fromBracket && jsGlue(meaningful, t)) {
 			switch {
 			case t.line && (jsASI(meaningful, t) || t.kind == 'c' && (jsEnds(meaningful) || meaningful.kind == 'p' && meaningful.text == "}" && meaningful.valueBrace)):
 				if !collapse && t.gap != "" && jsFirstBreak(t.gap) != "" &&
