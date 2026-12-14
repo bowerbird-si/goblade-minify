@@ -1,0 +1,32 @@
+{
+  "random-css/random-css-005": {
+    "guard": "D10",
+    "why": "Limit custom-property protection to the declaration. Later declarations still receive legal zero and border rewrites, and later attribute selectors can lose optional quotes.",
+    "body": "@namespace svg url(http://www.w3.org/2000/svg);@layer base{_x{--pos:background-position:0;width:0;flex:1 1 .000;--custom:0 0}a:hover{margin:0;padding:0 0 0 0rem 0ch;transform:translate(0px,0);height:0}}@media (min-width:600px){a:hover,{gap:1rem 2rem}.x::before{border:0;background-position:0 0;color:red!IMPORTANT;aspect-ratio:16 / 9}}@layer base{a:hover,{background:url(a.png);grid-template-areas:\"a\" \"b\";width:10px;color:rgb(0 0 0 / 50%)}}@media print{a[href^=http]{font-family:Figtree,sans-serif;padding:0 0 0 0rem 0ch;height:0;color:#aabbccdd}}"
+  },
+  "random-css/random-css-083": {
+    "guard": "D10",
+    "why": "Limit custom-property protection to the declaration. Leading-zero and zero-unit rewrites still apply in the later div rule.",
+    "body": "@namespace svg url(http://www.w3.org/2000/svg);-y-{width:0;aspect-ratio:16 / 9;--pos:background-position:0}@layer base{_x{margin:0 0 0 0 0}}@media screen and (max-width:900px){}@layer base{[data-x^=y]{content:\"0.5 0px #aabbcc\";gap:1rem 2rem;filter:progid:X.gradient(startColorstr='#80000000');filter:progid:X.gradient(startColorstr='#80000000')}div>p{opacity:.50;opacity:.50;height:0}}"
+  },
+  "random-css/random-css-085": {
+    "guard": "D10",
+    "why": "The unquoted URL would contain parentheses. Keep those quotes and the custom property, and apply ordinary rewrites before and after the declaration.",
+    "body": "@namespace svg url(http://www.w3.org/2000/svg);@media print{.B{color:red!IMPORTANT;height:0;background:url(//x/y.png)}}@supports (display:grid){.b-c{background:url(\"x(y).png\")}}@media print{*{font-family:\"Open Sans\";color:#abc;--custom:0 0}}@supports (display:grid){}/*! keep */\ninput[type=text]{color:#abc;width:0}"
+  },
+  "random-css/random-css-124": {
+    "guard": "D10",
+    "why": "Keep the filter string opaque. The following margin declaration can safely use one zero.",
+    "body": ".b-c{opacity:.50;filter:progid:X.gradient(startColorstr='#80000000');margin:0}@supports (display:grid){-y-{filter:progid:X.gradient(startColorstr='#80000000');opacity:.50;content:\"\"}}@media (min-width:600px){.y::after{content:\"0.5 0px #aabbcc\";background:url(a.png)}.a,.b{z-index:0;height:0}}@media screen and (max-width:900px){input[type=text]{aspect-ratio:16 / 9;display:grid;color:#ABCDEF}}"
+  },
+  "random-css/random-css-140": {
+    "guard": "D10",
+    "why": "Keep the charset, template strings and custom-property values. Apply ordinary numeric, color and attribute-selector rewrites in the other rules.",
+    "body": "@charset 'utf-8';a[href^=http]{opacity:.50;transform:translate(0px,0);--pos:background-position:0}@media (min-width:600px){a:hover{transform:translate(0px,0);height:0}}@media screen and (max-width:900px){*{margin:0;color:#abc}}@font-face{a[href^=http]{--pos:background-position:0;grid-template-areas:\"a\" \"b\"}}"
+  },
+  "random-css/random-css-145": {
+    "guard": "D10",
+    "why": "Keep the custom-property value. Apply the zero-unit rule in the later height declaration.",
+    "body": "@import 'y.css';a:hover{}.x::before{color:red!important;transition:margin-right 2s ease-in-out;--custom:0 0}a:hover{height:0;/*! keep */ content:\"\"}"
+  }
+}

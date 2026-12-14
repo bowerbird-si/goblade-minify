@@ -1,4 +1,4 @@
-package goblademinify_test
+package minify_test
 
 import (
 	"fmt"
@@ -6,8 +6,13 @@ import (
 	"github.com/bowerbird-si/goblade-minify"
 )
 
-// The quick start: the README shows this example, and CI runs it.
-func Example() {
-	fmt.Println(goblademinify.Version != "")
-	// Output: true
+func ExampleMinifyDocument() {
+	page := "<html><head><style>body { color: #aabbcc }</style></head><body><p> Hello   world </p></body></html>"
+	compact, err := minify.MinifyDocument(page, minify.DefaultOptions())
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(compact)
+	// Output:
+	// <html><head><style>body{color:#abc}</style></head><body><p>Hello world</p></body></html>
 }

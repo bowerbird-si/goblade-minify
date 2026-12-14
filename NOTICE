@@ -1,8 +1,9 @@
 goblade-minify
 Copyright (c) 2026 Bowerbird SI. MIT License (see LICENSE).
 
-This software reproduces the behaviour of, and includes code translated from, the following project.
-That code remains under the project's licence, whose notice follows.
+This port follows the behaviour of fahlisaputra/laravel-minify using the design
+and PHP conformance corpus maintained by oxblade-minify. The upstream licence
+notice follows.
 
 --------------------------------------------------------------------------------
 fahlisaputra/laravel-minify v1.2.5

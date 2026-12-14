@@ -11,6 +11,8 @@ matching one before you start:
 | Port an ability, build order, tandem ports | `port-package` |
 | Conformance cases, fixtures, `parity.toml` | `php-parity` |
 | A new release of fahlisaputra/laravel-minify | `track-upstream` |
+| `blade/` | goblade asset URL helper |
+| `laravel/` | Laravel for Go integration and PHP fixture replay |
 | `docs/` | `package-docs` |
 | The README, badges, claims | `readme` |
 | Version bumps, changelog, deprecations | `versioning` |
@@ -25,7 +27,8 @@ matching one before you start:
 - `scripts/kit ci` passes before every pull request.
 - Every public item has a doc comment naming the PHP equivalent, with an example.
 - PHP is the oracle. The fixtures belong to the port named in `parity.toml` `[fixtures] source`: copy them
-  with `scripts/kit parity sync`, never edit them, and keep the owner's ability ids.
+  with `scripts/kit parity sync`, never edit them, and keep the owner's ability ids. The replay verifies the pinned PHP outcome digests in
+  `testdata/php-pins.json`.
 - Implement from behaviour. fahlisaputra/laravel-minify is MIT-licensed and may be translated, keeping
   its licence text in `NOTICE`; never port from php-src.
 - Vendored skills in `.agents/skills/` are never edited here; `kit upgrade` replaces them.
@@ -40,9 +43,12 @@ matching one before you start:
 
 | Path | What |
 | --- | --- |
-| `*.go` | The package `goblademinify` |
+| `*.go` | The framework-free package `minify` |
+| `blade/` | goblade asset URL helper |
+| `laravel/` | Laravel for Go integration and PHP fixture replay |
 | `docs/` | User documentation, published on oss.bowerbird.si |
 | `design/` | Specs, decisions, threat model |
 | `testdata/conformance/` | The shared PHP fixtures, copied from their owner |
+| `testdata/cases/` | Case definitions and asset trees from the fixture owner |
 | `parity.toml` | The coverage matrix |
 | `kit.toml` | The kit pin and settings |

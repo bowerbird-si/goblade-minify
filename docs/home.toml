@@ -1,0 +1,34 @@
+tagline = "Minify HTML responses, inline scripts and styles, and CSS and JavaScript assets in Go."
+lead = "A port of fahlisaputra/laravel-minify for goblade and Laravel for Go. Run the document pipeline or install the response middleware and asset route. The suite replays 1,023 pinned PHP fixtures."
+install = "go get github.com/bowerbird-si/goblade-minify"
+
+[[feature]]
+title = "Document pipeline"
+text = "Minify HTML, inline CSS and inline JavaScript in the middleware order your application uses."
+
+[[feature]]
+title = "Preserved content"
+text = "Keep inline spacing, attribute values, JavaScript literals and explicitly marked subtrees."
+
+[[feature]]
+title = "Confined CSS and JavaScript assets"
+text = "Serve CSS and JavaScript from a configured directory through a GET and HEAD route."
+
+[[feature]]
+title = "Asset URLs in Blade"
+text = "Call minify() from a template to create the named route URL for an eligible file."
+
+[[example]]
+title = "Minify a document"
+lang = "go"
+code = '''
+page := "<html><head></head><body><p> Hello   world </p></body></html>"
+compact, err := minify.MinifyDocument(page, minify.DefaultOptions())
+'''
+
+[[example]]
+title = "Link an asset from Blade"
+lang = "blade"
+code = '''
+<link rel="stylesheet" href="{{ minify('css/app.css') }}">
+'''

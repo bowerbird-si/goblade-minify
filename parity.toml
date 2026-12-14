@@ -17,452 +17,963 @@ source = "github.com/bowerbird-si/oxblade-minify@031fedf0b33756cce3afe29b8db7c0c
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
 
-# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
-# row's status and tests for this port; the ids stay the owner's.
+# Ability IDs and fixture inputs follow the Rust fixture owner.
 
 [[ability]]
 id = "middleware.html"
 upstream = "Fahlisaputra\\Minify\\Middleware\\MinifyHtml"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/close-open-nl",
+    "testdata/cases/html.json#close-open-nl",
+    "laravel/conformance_test.go::TestPHPConformance/document/order-laravel11",
+    "testdata/cases/document.json#order-laravel11",
+    "laravel/conformance_test.go::TestPHPConformance/http/page-minified",
+    "testdata/cases/http.json#page-minified",
+    "laravel/conformance_test.go::TestPHPConformance/document/only-html",
+    "testdata/cases/document.json#only-html",
+]
 
 [[ability]]
 id = "middleware.css"
 upstream = "Fahlisaputra\\Minify\\Middleware\\MinifyCss"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/only-css",
+    "testdata/cases/document.json#only-css",
+    "laravel/conformance_test.go::TestPHPConformance/document/order-laravel10",
+    "testdata/cases/document.json#order-laravel10",
+]
 
 [[ability]]
 id = "middleware.javascript"
 upstream = "Fahlisaputra\\Minify\\Middleware\\MinifyJavascript"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/only-javascript",
+    "testdata/cases/document.json#only-javascript",
+    "laravel/conformance_test.go::TestPHPConformance/document/module-script",
+    "testdata/cases/document.json#module-script",
+]
 
 [[ability]]
 id = "middleware.skip.enabled"
 upstream = "Minifier::shouldProcessMinify: config('minify.enabled')"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/enabled-false",
+    "testdata/cases/http.json#enabled-false",
+]
 
 [[ability]]
 id = "middleware.skip.json"
 upstream = "Minifier::shouldProcessMinify: JsonResponse"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/json-untouched",
+    "testdata/cases/http.json#json-untouched",
+]
 
 [[ability]]
 id = "middleware.skip.file"
 upstream = "Minifier::shouldProcessMinify: BinaryFileResponse"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/file-untouched",
+    "testdata/cases/http.json#file-untouched",
+    "laravel/conformance_test.go::TestPHPConformance/http/download-untouched",
+    "testdata/cases/http.json#download-untouched",
+]
 
 [[ability]]
 id = "middleware.skip.streamed"
 upstream = "Minifier::shouldProcessMinify: StreamedResponse"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/stream-untouched",
+    "testdata/cases/http.json#stream-untouched",
+]
 
 [[ability]]
 id = "middleware.skip.view-data"
 upstream = "Minifier::shouldProcessMinify: view data ignore_minify === true"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Opt out through SkipMinify on the response. Laravel for Go keeps view data private, while PHP looks for a strict boolean in the view data (D23)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/view-ignore-true",
+    "testdata/cases/http.json#view-ignore-true",
+    "laravel/conformance_test.go::TestPHPConformance/http/view-ignore-false",
+    "testdata/cases/http.json#view-ignore-false",
+    "laravel/package_test.go::TestLaravelPackage/concurrent_responses",
+]
 
 [[ability]]
 id = "middleware.skip.ignore"
 upstream = "Minifier::shouldProcessMinify: config('minify.ignore') matched with $request->is()"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/ignore-admin-wildcard",
+    "testdata/cases/http.json#ignore-admin-wildcard",
+    "laravel/conformance_test.go::TestPHPConformance/http/ignore-encoded-slash",
+    "testdata/cases/http.json#ignore-encoded-slash",
+    "laravel/conformance_test.go::TestPHPConformance/http/ignore-probe-wildcard",
+    "testdata/cases/http.json#ignore-probe-wildcard",
+]
 
 [[ability]]
 id = "middleware.skip.empty"
 upstream = "Minifier::shouldProcessMinify: empty or whitespace-only content"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/whitespace-response",
+    "testdata/cases/document.json#whitespace-response",
+    "laravel/conformance_test.go::TestPHPConformance/http/blank-untouched",
+    "testdata/cases/http.json#blank-untouched",
+    "laravel/conformance_test.go::TestPHPConformance/document/empty-response",
+    "testdata/cases/document.json#empty-response",
+]
 
 [[ability]]
 id = "middleware.skip.valid-html"
 upstream = "Minifier::shouldProcessMinify: Minifier::REGEX_VALID_HTML"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/fragment-not-minified",
+    "testdata/cases/document.json#fragment-not-minified",
+    "laravel/conformance_test.go::TestPHPConformance/http/fragment-untouched",
+    "testdata/cases/http.json#fragment-untouched",
+    "laravel/conformance_test.go::TestPHPConformance/document/missing-head",
+    "testdata/cases/document.json#missing-head",
+]
 
 [[ability]]
 id = "middleware.ignore-attribute"
 upstream = "Minifier::getByTag: the ignore--minify attribute on style and script"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/ignored-style-and-script",
+    "testdata/cases/document.json#ignored-style-and-script",
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-ignored-attribute-case",
+    "testdata/cases/document.json#guard-ignored-attribute-case",
+    "minify_test.go::TestSyntaxGuards/protected_HTML",
+]
 
 [[ability]]
 id = "middleware.skip.ld-json"
 upstream = "MinifyJavascript::isLdJsonScript with config('minify.skip_ld_json')"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/ld-json-type-case",
+    "testdata/cases/document.json#ld-json-type-case",
+    "laravel/conformance_test.go::TestPHPConformance/document/ld-json-skipped-html-first",
+    "testdata/cases/document.json#ld-json-skipped-html-first",
+]
 
 [[ability]]
 id = "middleware.obfuscate"
 upstream = "MinifyJavascript: config('minify.obfuscate') packs every inline script"
-status = "planned"
+status = "diverged"
 core = true
+reason = "JavaScript obfuscation is unsupported and disabled by default. Configuration that enables it is refused (D20)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/obfuscate-packs-scripts",
+    "testdata/cases/document.json#obfuscate-packs-scripts",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-obfuscate-packs",
+    "testdata/cases/assets.json#js-obfuscate-packs",
+]
 
 [[ability]]
 id = "middleware.remove-comments"
 upstream = "MinifyHtml: config('minify.remove_comments')"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/comment-keep-inline",
+    "testdata/cases/html.json#comment-keep-inline",
+]
 
 [[ability]]
 id = "middleware.pipeline-order"
 upstream = "the shared state of the three middleware (Minifier::state)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/order-laravel10",
+    "testdata/cases/document.json#order-laravel10",
+    "laravel/conformance_test.go::TestPHPConformance/http/page-laravel10-order",
+    "testdata/cases/http.json#page-laravel10-order",
+    "laravel/conformance_test.go::TestPHPConformance/document/order-laravel11",
+    "testdata/cases/document.json#order-laravel11",
+    "laravel/package_test.go::TestLaravelPackage",
+]
 
 [[ability]]
 id = "middleware.state-per-request"
 upstream = "Minifier: the minification state lives per request"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/package_test.go::TestLaravelPackage/concurrent_responses",
+]
 
 [[ability]]
 id = "directives.replace"
 upstream = "Minifier::replaceDirectives: config('minify.enable_directive_replacement'), directives and keep_directives"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-default-map",
+    "testdata/cases/document.json#directives-default-map",
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-off",
+    "testdata/cases/document.json#directives-off",
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-head-untouched",
+    "testdata/cases/document.json#directives-head-untouched",
+]
 
 [[ability]]
 id = "css.replace"
 upstream = "Fahlisaputra\\Minify\\Helpers\\CSS::replace($value, $allowInsertSemicolon = true)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/css/string-font-family",
+    "testdata/cases/css.json#string-font-family",
+    "laravel/conformance_test.go::TestPHPConformance/css/ws-runs-before-digits",
+    "testdata/cases/css.json#ws-runs-before-digits",
+    "laravel/conformance_test.go::TestPHPConformance/css/number-leading-zero",
+    "testdata/cases/css.json#number-leading-zero",
+]
 
 [[ability]]
 id = "javascript.replace"
 upstream = "Fahlisaputra\\Minify\\Helpers\\Javascript::replace($value, $allowInsertSemicolon = true)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/javascript/regex-literal",
+    "testdata/cases/javascript.json#regex-literal",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/template-literal",
+    "testdata/cases/javascript.json#template-literal",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/object-keys",
+    "testdata/cases/javascript.json#object-keys",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/line-comment-after-string",
+    "testdata/cases/javascript.json#line-comment-after-string",
+]
 
 [[ability]]
 id = "javascript.obfuscate"
 upstream = "Javascript::obfuscate($value)"
-status = "planned"
+status = "diverged"
 core = true
+reason = "JavaScript obfuscation is unsupported and disabled by default. Configuration that enables it is refused (D20)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/obfuscate-packs-scripts",
+    "testdata/cases/document.json#obfuscate-packs-scripts",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-obfuscate-packs",
+    "testdata/cases/assets.json#js-obfuscate-packs",
+]
 
 [[ability]]
 id = "obfuscator.obfuscate"
 upstream = "JsObfuscator::__construct($Code, $html = false) and JsObfuscator::Obfuscate()"
-status = "planned"
+status = "diverged"
 core = false
+reason = "JavaScript obfuscation is unsupported and disabled by default. Configuration that enables it is refused (D20)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/obfuscate-packs-scripts",
+    "testdata/cases/document.json#obfuscate-packs-scripts",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-obfuscate-packs",
+    "testdata/cases/assets.json#js-obfuscate-packs",
+]
 
 [[ability]]
 id = "obfuscator.html-mode"
 upstream = "JsObfuscator::__construct($Code, $html = true)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "JavaScript obfuscation is unsupported and disabled by default. Configuration that enables it is refused (D20)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/obfuscate-packs-scripts",
+    "testdata/cases/document.json#obfuscate-packs-scripts",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-obfuscate-packs",
+    "testdata/cases/assets.json#js-obfuscate-packs",
+]
 
 [[ability]]
 id = "obfuscator.set-expiration"
 upstream = "JsObfuscator::setExpiration($expireTime)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "JavaScript obfuscation is unsupported and disabled by default. Configuration that enables it is refused (D20)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/obfuscate-packs-scripts",
+    "testdata/cases/document.json#obfuscate-packs-scripts",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-obfuscate-packs",
+    "testdata/cases/assets.json#js-obfuscate-packs",
+]
 
 [[ability]]
 id = "obfuscator.add-domain-name"
 upstream = "JsObfuscator::addDomainName($domainName)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "JavaScript obfuscation is unsupported and disabled by default. Configuration that enables it is refused (D20)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/obfuscate-packs-scripts",
+    "testdata/cases/document.json#obfuscate-packs-scripts",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-obfuscate-packs",
+    "testdata/cases/assets.json#js-obfuscate-packs",
+]
 
 [[ability]]
 id = "route.assets"
 upstream = "GET and HEAD /{assets_route}/{file?} named minify.assets (HttpConnectionHandler)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-minified",
+    "testdata/cases/assets.json#css-minified",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-minified",
+    "testdata/cases/assets.json#js-minified",
+    "laravel/package_test.go::TestLaravelPackage",
+]
 
 [[ability]]
 id = "route.assets-disabled"
 upstream = "MinifyServiceProvider::registerRoutes: no route when config('minify.assets_enabled') is false"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/route-disabled",
+    "testdata/cases/assets.json#route-disabled",
+]
 
 [[ability]]
 id = "route.disabled-at-runtime"
 upstream = "HttpConnectionHandler: the file is sent as it is when config('minify.assets_enabled') is false at request time"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Registration settings are fixed at boot. Set Assets.Minify to false while leaving AssetsEnabled on to serve the original bytes (D21)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-disabled-at-runtime",
+    "testdata/cases/assets.json#css-disabled-at-runtime",
+]
 
 [[ability]]
 id = "route.bare-prefix"
 upstream = "GET /{assets_route} without a file"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The bare prefix returns 404. PHP returns 500 because the controller receives no file argument (D21)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/bare-prefix",
+    "testdata/cases/assets.json#bare-prefix",
+    "laravel/conformance_test.go::TestPHPConformance/assets/bare-prefix-slash",
+    "testdata/cases/assets.json#bare-prefix-slash",
+]
 
 [[ability]]
 id = "route.content-types"
 upstream = "HttpConnectionHandler: Content-Type and X-Content-Type-Options headers"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-minified",
+    "testdata/cases/assets.json#css-minified",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-minified",
+    "testdata/cases/assets.json#js-minified",
+]
 
 [[ability]]
 id = "route.only-css-js"
 upstream = "HttpConnectionHandler: only .css and .js files are served"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/txt-refused",
+    "testdata/cases/assets.json#txt-refused",
+    "laravel/conformance_test.go::TestPHPConformance/assets/trailing-dot-refused",
+    "testdata/cases/assets.json#trailing-dot-refused",
+    "laravel/conformance_test.go::TestPHPConformance/assets/mjs-refused",
+    "testdata/cases/assets.json#mjs-refused",
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-dotfile",
+    "testdata/cases/assets.json#css-dotfile",
+]
 
 [[ability]]
 id = "route.traversal"
 upstream = "HttpConnectionHandler: NUL byte, path traversal and symlinks outside the storage directory answer 404"
-status = "planned"
+status = "diverged"
 core = true
+reason = "A parent path segment is rejected even when it would return inside storage. PHP serves some paths containing such segments (D21)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/traversal-dot-dot",
+    "testdata/cases/assets.json#traversal-dot-dot",
+    "laravel/conformance_test.go::TestPHPConformance/assets/symlink-outside",
+    "testdata/cases/assets.json#symlink-outside",
+    "laravel/conformance_test.go::TestPHPConformance/assets/nul-byte",
+    "testdata/cases/assets.json#nul-byte",
+    "laravel/conformance_test.go::TestPHPConformance/assets/traversal-then-back",
+    "testdata/cases/assets.json#traversal-then-back",
+    "minify_test.go::TestAssetConfinement",
+    "assets_linux_test.go::TestAssetRefusesFIFO",
+]
 
 [[ability]]
 id = "route.filename-decoding"
 upstream = "HttpConnectionHandler: the file parameter is percent-decoded once by the router"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Valid route paths are decoded once. Net/http rejects invalid percent escapes at request parsing, which yields 400 where PHP answers 404 (D21)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-decode-space",
+    "testdata/cases/assets.json#css-decode-space",
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-decode-literal-percent",
+    "testdata/cases/assets.json#css-decode-literal-percent",
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-encoded-space-name",
+    "testdata/cases/assets.json#css-encoded-space-name",
+    "laravel/conformance_test.go::TestPHPConformance/assets/traversal-encoded-slash",
+    "testdata/cases/assets.json#traversal-encoded-slash",
+]
 
 [[ability]]
 id = "route.read-error"
 upstream = "HttpConnectionHandler: a file that can't be read"
-status = "planned"
+status = "diverged"
 core = false
+reason = "A file that cannot be opened or read returns a generic 404, with its path omitted (D21)."
+tests = [
+    "minify_test.go::TestUnreadableAsset",
+]
 
 [[ability]]
 id = "route.minify"
 upstream = "HttpConnectionHandler: served CSS and JS are minified with config('minify.insert_semicolon') and config('minify.obfuscate')"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-insert-semicolon",
+    "testdata/cases/assets.json#js-insert-semicolon",
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-insert-semicolon",
+    "testdata/cases/assets.json#css-insert-semicolon",
+    "laravel/conformance_test.go::TestPHPConformance/assets/css-minified",
+    "testdata/cases/assets.json#css-minified",
+]
 
 [[ability]]
 id = "helper.minify"
 upstream = "minify(string $file): the URL of the asset route"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/helper/leading-slash",
+    "testdata/cases/helper.json#leading-slash",
+    "laravel/conformance_test.go::TestPHPConformance/helper/custom-route",
+    "testdata/cases/helper.json#custom-route",
+    "laravel/conformance_test.go::TestPHPConformance/helper/no-slash",
+    "testdata/cases/helper.json#no-slash",
+    "laravel/package_test.go::TestLaravelPackage",
+]
 
 [[ability]]
 id = "helper.minify-errors"
 upstream = "minify(): throws when assets are disabled or the file is missing"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/helper/assets-disabled",
+    "testdata/cases/helper.json#assets-disabled",
+    "laravel/conformance_test.go::TestPHPConformance/helper/missing",
+    "testdata/cases/helper.json#missing",
+]
 
 [[ability]]
 id = "helper.eligibility"
 upstream = "minify(): file_exists() is the only check; the route may still answer 404"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The helper refuses what its route would refuse: a directory, a file that isn't a stylesheet or a script, or a path outside the storage directory. PHP built a URL for those, which then answered 404 (D21)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/helper/not-an-asset",
+    "testdata/cases/helper.json#not-an-asset",
+    "laravel/conformance_test.go::TestPHPConformance/helper/directory",
+    "testdata/cases/helper.json#directory",
+    "laravel/conformance_test.go::TestPHPConformance/helper/dot-segments",
+    "testdata/cases/helper.json#dot-segments",
+]
 
 [[ability]]
 id = "config.enabled"
 upstream = "config('minify.enabled'), default true"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/enabled-false",
+    "testdata/cases/http.json#enabled-false",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.assets-enabled"
 upstream = "config('minify.assets_enabled'), default true"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/route-disabled",
+    "testdata/cases/assets.json#route-disabled",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.assets-route"
 upstream = "config('minify.assets_route'), default '_minify'"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/route-custom",
+    "testdata/cases/assets.json#route-custom",
+    "laravel/conformance_test.go::TestPHPConformance/assets/route-custom-nested",
+    "testdata/cases/assets.json#route-custom-nested",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.assets-storage"
 upstream = "config('minify.assets_storage'), default 'resources'"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/storage-custom",
+    "testdata/cases/assets.json#storage-custom",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.insert-semicolon-css"
 upstream = "config('minify.insert_semicolon.css'), default false (ignored by MinifyCss)"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The setting applies to both inline styles and served CSS. PHP always inserts semicolons into inline styles (D18)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/insert-semicolon-css-true",
+    "testdata/cases/document.json#insert-semicolon-css-true",
+    "laravel/conformance_test.go::TestPHPConformance/document/insert-semicolon-css-false-no-difference",
+    "testdata/cases/document.json#insert-semicolon-css-false-no-difference",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.insert-semicolon-js"
 upstream = "config('minify.insert_semicolon.js'), default false"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/insert-semicolon-javascript",
+    "testdata/cases/document.json#insert-semicolon-javascript",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.remove-comments"
 upstream = "config('minify.remove_comments'), default true"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/comment-keep-inline",
+    "testdata/cases/html.json#comment-keep-inline",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.obfuscate"
 upstream = "config('minify.obfuscate'), default true"
-status = "planned"
+status = "diverged"
 core = true
+reason = "JavaScript obfuscation is unsupported and disabled by default. Configuration that enables it is refused (D20)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/obfuscate-packs-scripts",
+    "testdata/cases/document.json#obfuscate-packs-scripts",
+    "laravel/conformance_test.go::TestPHPConformance/assets/js-obfuscate-packs",
+    "testdata/cases/assets.json#js-obfuscate-packs",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.skip-ld-json"
 upstream = "config('minify.skip_ld_json'), default true"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/ld-json-type-case",
+    "testdata/cases/document.json#ld-json-type-case",
+    "laravel/conformance_test.go::TestPHPConformance/document/skip-ld-json-false",
+    "testdata/cases/document.json#skip-ld-json-false",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.ignore"
 upstream = "config('minify.ignore'), default []"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/ignore-admin-wildcard",
+    "testdata/cases/http.json#ignore-admin-wildcard",
+    "laravel/conformance_test.go::TestPHPConformance/http/ignore-encoded-slash",
+    "testdata/cases/http.json#ignore-encoded-slash",
+    "laravel/conformance_test.go::TestPHPConformance/http/ignore-query-string",
+    "testdata/cases/http.json#ignore-query-string",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.enable-directive-replacement"
 upstream = "config('minify.enable_directive_replacement'), default false"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-off",
+    "testdata/cases/document.json#directives-off",
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-default-map",
+    "testdata/cases/document.json#directives-default-map",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.directives"
 upstream = "config('minify.directives'), default ['@' => 'x-on:']"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-custom-map",
+    "testdata/cases/document.json#directives-custom-map",
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-default-map",
+    "testdata/cases/document.json#directives-default-map",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "config.keep-directives"
 upstream = "config('minify.keep_directives'), default ['@vite']"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/directives-keep",
+    "testdata/cases/document.json#directives-keep",
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "provider.config"
 upstream = "MinifyServiceProvider::registerConfig: mergeConfigFrom"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "provider.publish"
 upstream = "MinifyServiceProvider::registerPublishables: vendor:publish copies config/minify.php"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Configure the typed Config in code or through environment variables in place of PHP’s vendor:publish command (D16)."
+tests = [
+    "laravel/package_test.go::TestConfigDefaultsAndEnvironment",
+]
 
 [[ability]]
 id = "provider.routes"
 upstream = "MinifyServiceProvider::registerRoutes"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/assets/route-custom",
+    "testdata/cases/assets.json#route-custom",
+    "laravel/package_test.go::TestLaravelPackage",
+]
 
 [[ability]]
 id = "provider.install"
 upstream = "composer.json extra.laravel.providers: Composer registers the provider and Helpers.php automatically"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Install Package and optionally BladeOption explicitly. PHP uses Composer discovery (D21)."
+tests = [
+    "laravel/package_test.go::TestLaravelPackage",
+]
 
 [[ability]]
 id = "guard.dom-round-trip"
 upstream = "Minifier::loadDom and saveHtml: libxml2 parses and serializes the page again"
-status = "planned"
+status = "diverged"
 core = true
+reason = "The port copies every byte it doesn't minify. PHP's output is libxml2's serialization of the page: it rewrites entities, lowercases attribute names, drops attributes it doesn't know and moves stray text (D1)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-not-dom-stable",
+    "testdata/cases/document.json#guard-not-dom-stable",
+]
 
 [[ability]]
 id = "guard.pre-textarea"
 upstream = "MinifyHtml::replace collapses whitespace in pre, textarea, xmp, plaintext and listing"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Whitespace is part of the content of pre, textarea, xmp, listing and plaintext, so the port copies it byte for byte (D2)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/pre",
+    "testdata/cases/html.json#pre",
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-pre-in-page",
+    "testdata/cases/document.json#guard-pre-in-page",
+]
 
 [[ability]]
 id = "guard.comment-glue"
 upstream = "MinifyHtml::removeComment removes the whitespace around a comment"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Whitespace around removed comments follows adjacent inline content. A text character reference or tag opener is protected from changing tokenization across the join (D3)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-comment-markup-start",
+    "testdata/cases/html.json#guard-comment-markup-start",
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-comment-entity-start",
+    "testdata/cases/html.json#guard-comment-entity-start",
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-comment-before-newline-tag",
+    "testdata/cases/html.json#guard-comment-before-newline-tag",
+    "laravel/conformance_test.go::TestPHPConformance/html/comment-inline",
+    "testdata/cases/html.json#comment-inline",
+    "minify_test.go::TestSyntaxGuards/comment_boundaries",
+]
 
 [[ability]]
 id = "guard.comment-end"
 upstream = "MinifyHtml::removeComment ends a comment at --> only"
-status = "planned"
+status = "diverged"
 core = false
+reason = "A comment ends where a browser ends it, at --> or at --!>. PHP's expression runs from a --!> on to the next --> and takes the text between with the comment (D24)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-comment-bang-close",
+    "testdata/cases/html.json#guard-comment-bang-close",
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-abrupt-empty-comment",
+    "testdata/cases/html.json#guard-abrupt-empty-comment",
+    "laravel/conformance_test.go::TestPHPConformance/random-html/random-html-audit-001",
+    "testdata/cases/random-html.json#random-html-audit-001",
+    "laravel/conformance_test.go::TestPHPConformance/random-html/random-html-audit-002",
+    "testdata/cases/random-html.json#random-html-audit-002",
+]
 
 [[ability]]
 id = "guard.ld-json"
 upstream = "MinifyHtml::apply collapses whitespace inside skipped application/ld+json scripts"
-status = "planned"
+status = "diverged"
 core = false
+reason = "An application/ld+json script that skip_ld_json leaves alone is never touched by any stage, and its type is matched without regard to case (D4)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-ld-json-collapsed",
+    "testdata/cases/document.json#guard-ld-json-collapsed",
+]
 
 [[ability]]
 id = "guard.inline-literals"
 upstream = "MinifyHtml::replace runs over minified script and style contents, inside literals too"
-status = "planned"
+status = "diverged"
 core = true
+reason = "In a script or style that its own stage already minified, the HTML stage collapses whitespace runs outside literals only: string, template and regular-expression contents stay as they are (D5)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-literal-collapsed",
+    "testdata/cases/document.json#guard-literal-collapsed",
+]
 
 [[ability]]
 id = "guard.ignored-script"
 upstream = "MinifyHtml::apply restores an ignored script only when an ignored style exists"
-status = "planned"
+status = "diverged"
 core = false
+reason = "A script with ignore--minify is kept byte for byte whether or not the page has an ignored style (D6)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-ignored-script-without-style",
+    "testdata/cases/document.json#guard-ignored-script-without-style",
+]
 
 [[ability]]
 id = "guard.js-whitespace"
 upstream = "Javascript::replace whitespace around signs, dots and line breaks"
-status = "planned"
+status = "diverged"
 core = true
+reason = "A line break stays where automatic semicolon insertion needs it, in the JavaScript stage and in the HTML stage's pass over a script; two + or - signs keep a space between them, a / keeps one before a regular expression; the empty statement a construct needs stays; a dot after a number keeps its space: PHP's output stopped being a script (D7)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/javascript/minus-minus",
+    "testdata/cases/javascript.json#minus-minus",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/guard-signs",
+    "testdata/cases/javascript.json#guard-signs",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/guard-asi-return-object",
+    "testdata/cases/javascript.json#guard-asi-return-object",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/guard-number-dot",
+    "testdata/cases/javascript.json#guard-number-dot",
+    "minify_test.go::TestSyntaxGuards/scripts",
+]
 
 [[ability]]
 id = "guard.js-literals"
 upstream = "Javascript::replace and insertSemicolon change template, string and regex literal contents"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Template text, strings and regular-expression literals are left as they are; only the code inside ${…} is minified; a quoted number key keeps its quotes unless it spells its value (D8)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/javascript/template-newline",
+    "testdata/cases/javascript.json#template-newline",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/guard-template-adjacent",
+    "testdata/cases/javascript.json#guard-template-adjacent",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/guard-regex-semicolon",
+    "testdata/cases/javascript.json#guard-regex-semicolon",
+]
 
 [[ability]]
 id = "guard.js-comment-glue"
 upstream = "Javascript::replace removes a block comment with the whitespace around it"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Removing a comment never joins two tokens into one: x + /* note */ + y stays three tokens (D9)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/javascript/comment-between-signs",
+    "testdata/cases/javascript.json#comment-between-signs",
+    "laravel/conformance_test.go::TestPHPConformance/javascript/guard-comment-glue",
+    "testdata/cases/javascript.json#guard-comment-glue",
+]
 
 [[ability]]
 id = "guard.css-strings"
 upstream = "CSS::replace rewrites strings and comments, unquotes url() and @charset values, and rewrites custom properties"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Strings, comments and custom property values are left as they are, url() loses its quotes only when the result is a valid URL token, the quotes stay after @charset, in grid-template-areas and around a keyword, a colour is shortened in the value of a declaration only, and zeros merge only in properties whose zeros are one, four of them only where four values mean the same as one (D10)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/css/escaped-quote",
+    "testdata/cases/css.json#escaped-quote",
+    "laravel/conformance_test.go::TestPHPConformance/css/custom-property-values",
+    "testdata/cases/css.json#custom-property-values",
+    "laravel/conformance_test.go::TestPHPConformance/css/url-paren-guard",
+    "testdata/cases/css.json#url-paren-guard",
+    "minify_test.go::TestSyntaxGuards/stylesheet_values",
+]
 
 [[ability]]
 id = "guard.attribute-values"
 upstream = "MinifyHtml::replace collapses whitespace runs inside attribute values"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Attribute values are never changed: whitespace in a title, a data attribute or a class list is the application's (D11)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/attr-value-ws",
+    "testdata/cases/html.json#attr-value-ws",
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-attribute-value-whitespace",
+    "testdata/cases/document.json#guard-attribute-value-whitespace",
+]
 
 [[ability]]
 id = "guard.integrity-headers"
 upstream = "Minifier::shouldProcessMinify minifies partial responses and responses with validators, digests or CSP hashes"
-status = "planned"
+status = "diverged"
 core = false
+reason = "A response with a byte range, a validator, a digest, a trailer, a non-identity encoding, a Content-Security-Policy with script hashes or a policy that hashes them in a meta element, a Content-Disposition, or a content type that isn't text/html is sent as it is, as are bodyless and partial statuses (D12)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/http/header-etag",
+    "testdata/cases/http.json#header-etag",
+    "laravel/conformance_test.go::TestPHPConformance/http/header-content-type-plain",
+    "testdata/cases/http.json#header-content-type-plain",
+    "laravel/conformance_test.go::TestPHPConformance/http/status-206-partial",
+    "testdata/cases/http.json#status-206-partial",
+    "minify_test.go::TestResponseGuards",
+]
 
 [[ability]]
 id = "guard.size-limits"
 upstream = "MinifyHtml::replace stops at PHP's pcre.backtrack_limit and serves the page with the HTML stage skipped"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The response and asset byte limits and expansion budget bound work. Oversized responses stay verbatim and oversized assets stream from their validated handle (D14)."
+tests = [
+    "minify_test.go::TestBudgets",
+    "minify_test.go::TestAssetConfinement",
+]
 
 [[ability]]
 id = "guard.directive-truncation"
 upstream = "Minifier::replaceDirectives splits on the lowercase '<body' substring and drops the content after a second one"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Directives are replaced from the first body start tag on, in any letter case, and nothing is dropped. PHP threw on an uppercase <BODY> and lost the real body when a script string contained <body (D15)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-directives-uppercase-body",
+    "testdata/cases/document.json#guard-directives-uppercase-body",
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-directives-second-body",
+    "testdata/cases/document.json#guard-directives-second-body",
+]
 
 [[ability]]
 id = "guard.inline-whitespace"
 upstream = "MinifyHtml::replace removes whitespace between inline elements and at the inner edges of inline elements"
-status = "planned"
+status = "diverged"
 core = true
+reason = "SafePolicy preserves a space between inline parts and preserves whitespace-sensitive text. PHPPolicy selects the legacy rules with markup guards (D17)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-vertical-tab",
+    "testdata/cases/html.json#guard-vertical-tab",
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-title-text",
+    "testdata/cases/html.json#guard-title-text",
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-iframe-text",
+    "testdata/cases/html.json#guard-iframe-text",
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-noembed-text",
+    "testdata/cases/html.json#guard-noembed-text",
+]
 
 [[ability]]
 id = "guard.inline-css-semicolon"
 upstream = "MinifyCss passes its own state flag, so inline styles always get CSS::insertSemicolon"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Inline styles follow minify.insert_semicolon.css as served files do; PHP inserted semicolons whatever the setting, which broke selectors and doubled semicolons (D18)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-inline-css-selector-broken",
+    "testdata/cases/document.json#guard-inline-css-selector-broken",
+]
 
 [[ability]]
 id = "guard.script-types"
 upstream = "MinifyJavascript minifies every script type, including JSON data blocks, modules and import maps"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Only a script with a JavaScript MIME type or no type is minified; a JSON block, an import map or a template is left as it is, whitespace-only content included (D19)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-script-not-javascript",
+    "testdata/cases/document.json#guard-script-not-javascript",
+]
 
 [[ability]]
 id = "guard.kept-comments"
 upstream = "MinifyHtml::replace: whitespace around kept comments depends on what precedes them"
-status = "planned"
+status = "diverged"
 core = false
+reason = "A kept comment is decided by its neighbours under the default policy, and its own whitespace stays; conditional comments keep their inner runs (D22)."
+tests = [
+    "laravel/conformance_test.go::TestPHPConformance/html/guard-comment-kept-safe",
+    "testdata/cases/html.json#guard-comment-kept-safe",
+    "laravel/conformance_test.go::TestPHPConformance/document/guard-kept-comments",
+    "testdata/cases/document.json#guard-kept-comments",
+]

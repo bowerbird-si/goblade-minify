@@ -11,26 +11,24 @@ slug = "goblade-minify"
 language = "go"
 kind = "port"
 description = "Go port of fahlisaputra/laravel-minify: minify HTML responses, inline CSS and inline JS, and serve minified CSS and JS assets."
-status = "pre-release"          # pre-release until the first release, then alpha | beta | stable
-laravel = false
+status = "alpha"
+laravel = true
 maintenance = "active"          # active | maintenance | unmaintained
 security_sensitive = true
 trust_line = false              # the maintainers' decision; shows the trust line in the README
 used_in_bowerbird = false       # true only when Bowerbird runs it
 
 [readme]
-listed = false                  # true once the package's listing on oss.bowerbird.si is approved; the site lists only packages with true
+listed = true
 scorecard_badge = false         # true once an OpenSSF Scorecard report is published
-# twin = "goblade"       # optional, for Rust and Go packages with different names
-
-# [[readme.related]]
-# package = "oxblade-icons"
-# why = "Icon components for oxblade templates"
+[[readme.related]]
+package = "goblade"
+why = "The Blade engine that runs the asset URL helper"
 
 [ci]
 services = []                   # postgres, redis, mysql: started by `kit ci` in CI
 run_examples = []               # examples to run, not just build
-# test_386_exclude = ["./pagination/..."]  # packages that can't build for 386
+test_386_exclude = ["./laravel/..."]  # go.laravel.com v0.3.0 pagination overflows int on 386
 
 [ci.env]
 # TEST_DATABASE_URL = "{postgres_url}"
