@@ -217,3 +217,62 @@ func TestUnreadableAsset(t *testing.T) {
 		t.Fatalf("unreadable asset returned %d %q", w.Code, w.Body.String())
 	}
 }
+
+func TestGateRegressions(t *testing.T) {
+	jsCases := []struct {
+		name, in, want string
+	}{
+		{"postfix-inc-asi", "x++\ny()", "x++\ny()"},
+		{"postfix-dec-asi", "let n = 0;\nn--\nconsole.log(n);", "let n=0;n--\nconsole.log(n);"},
+		{"logical-or-object-asi", "let x=a||{}\ny()", "let x=a||{}\ny()"},
+		{"nullish-object-asi", "let x=a??{}\ny()", "let x=a??{}\ny()"},
+		{"if-else-asi", "if(x) f()\nelse g()", "if(x)f()\nelse g()"},
+		{"bracket-to-dot-keyword", "obj['x'] in map", "obj.x in map"},
+		{"if-header-array", "if(x) ['a'].map(f)", "if(x)['a'].map(f)"},
+		{"hashbang-semicolon", "#!/usr/bin/env node\n;console.log(1)", "#!/usr/bin/env node\n;console.log(1)"},
+		{"html-comment-line", "<!--\nfoo()\n//-->", "<!--\nfoo()"},
+	}
+	for _, tc := range jsCases {
+		t.Run("js/"+tc.name, func(t *testing.T) {
+			if got := MinifyJS(tc.in, false); got != tc.want {
+				t.Fatalf("MinifyJS(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+
+	cssCases := []struct {
+		name, in, want string
+	}{
+		{"negative-attr-value", `[data-x="-1"]{color:red}`, `[data-x="-1"]{color:red}`},
+		{"nested-empty-rule", `a{color:red;&:hover{}}`, `a{color:red;&:hover{}}`},
+	}
+	for _, tc := range cssCases {
+		t.Run("css/"+tc.name, func(t *testing.T) {
+			if got := MinifyCSS(tc.in, false); got != tc.want {
+				t.Fatalf("MinifyCSS(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+
+	htmlCases := []struct {
+		name, in, want string
+	}{
+		{"vtab-comment-join", "<<!-- c -->b>\v", "&lt;b>\v"},
+		{"template-inline-space", "a <template><div></div></template>b", "a <template><div></div></template>b"},
+		{"template-inner-minifies", "a <template><div>  hi  </div></template>b", "a <template><div>hi</div></template>b"},
+	}
+	for _, tc := range htmlCases {
+		t.Run("html/"+tc.name, func(t *testing.T) {
+			if got := MinifyHTML(tc.in, DefaultHTMLOptions()); got != tc.want {
+				t.Fatalf("MinifyHTML(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+
+	if Ignored("/admin%2F", []string{"admin"}) {
+		t.Fatal("Ignored(/admin%2F, [admin]) should be false")
+	}
+	if !Ignored("/admin%2F", []string{"admin/"}) {
+		t.Fatal("Ignored(/admin%2F, [admin/]) should be true")
+	}
+}

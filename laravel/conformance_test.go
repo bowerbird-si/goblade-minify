@@ -1,6 +1,7 @@
 package laravel
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -199,10 +201,10 @@ func fixtureAssets(f fixture, base string) minify.AssetSettings {
 }
 
 type outcome struct {
-	Status        int
-	Body          byteString
-	Type, Nosniff string
-	Error         string
+	Status                      int
+	Body                        byteString
+	Type, Nosniff, CacheControl string
+	Error                       string
 }
 
 func errLabel(err error) string {
@@ -241,10 +243,11 @@ func runFixture(t *testing.T, group string, f fixture, tree fixtureTree) outcome
 	case "assets":
 		base := plantTree(t, tree)
 		settings := fixtureAssets(f, base)
+		enabled := flag(f.Config.AssetsEnabled, true)
 		if f.Assert == "unsupported" {
 			app, err := framework.New(framework.Options{
 				Env:      fixtureEnvironment(base),
-				Packages: []framework.Package{Package(WithConfig(func(c *Config) { c.Assets = settings }))},
+				Packages: []framework.Package{Package(WithConfig(func(c *Config) { c.Assets = settings; c.AssetsEnabled = enabled }))},
 			})
 			if app != nil {
 				t.Cleanup(func() { _ = app.Close() })
@@ -254,16 +257,55 @@ func runFixture(t *testing.T, group string, f fixture, tree fixtureTree) outcome
 		if f.Method == "" {
 			f.Method = http.MethodGet
 		}
-		rec := httptest.NewRecorder()
+		app := fixtureApplication(t, framework.Options{
+			Env: fixtureEnvironment(base),
+			Packages: []framework.Package{Package(WithConfig(func(c *Config) {
+				c.Assets = settings
+				c.AssetsEnabled = enabled
+			}))},
+		})
 		if _, err := url.ParseRequestURI(f.URI); err != nil {
-			return outcome{Status: 400, Body: "400 Bad Request", Type: "text/plain; charset=utf-8"}
+			srv := httptest.NewServer(app)
+			defer srv.Close()
+			conn, err := net.Dial("tcp", srv.Listener.Addr().String())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			if _, err := fmt.Fprintf(conn, "%s %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n", f.Method, f.URI); err != nil {
+				t.Fatal(err)
+			}
+			resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return outcome{
+				Status:       resp.StatusCode,
+				Body:         byteString(body),
+				Type:         resp.Header.Get("Content-Type"),
+				Nosniff:      resp.Header.Get("X-Content-Type-Options"),
+				CacheControl: resp.Header.Get("Cache-Control"),
+			}
 		}
-		if flag(f.Config.AssetsEnabled, true) {
-			minify.AssetHandler(settings).ServeHTTP(rec, httptest.NewRequest(f.Method, f.URI, nil))
-		} else {
-			http.NotFound(rec, httptest.NewRequest(f.Method, f.URI, nil))
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, httptest.NewRequest(f.Method, "http://localhost"+f.URI, nil))
+		body := byteString(rec.Body.String())
+		if rec.Code >= 400 && rec.Header().Get("Content-Type") == "text/html; charset=utf-8" &&
+			strings.Contains(string(body), fmt.Sprintf("<title>%d ", rec.Code)) {
+			body = byteString(fmt.Sprintf("<laravel-error:%d>", rec.Code))
 		}
-		result = outcome{Status: rec.Code, Body: byteString(rec.Body.String()), Type: rec.Header().Get("Content-Type"), Nosniff: rec.Header().Get("X-Content-Type-Options")}
+		result = outcome{
+			Status:       rec.Code,
+			Body:         body,
+			Type:         rec.Header().Get("Content-Type"),
+			Nosniff:      rec.Header().Get("X-Content-Type-Options"),
+			CacheControl: rec.Header().Get("Cache-Control"),
+		}
 	case "helper":
 		base := plantTree(t, tree)
 		app := fixtureApplication(t, framework.Options{
@@ -325,22 +367,31 @@ func referenceOutcome(group string, f, input fixture, listed difference) outcome
 		return want
 	}
 	if group == "assets" {
-		// D21: errors use net/http's response body and headers. The fixture
+		// D21: errors use Laravel for Go's router or net/http responses. The fixture
 		// digest above still checks the exact PHP status, headers and body.
 		switch f.ID {
 		case "invalid-percent":
 			return outcome{Status: 400, Body: "400 Bad Request", Type: "text/plain; charset=utf-8"}
-		case "bare-prefix", "bare-prefix-slash", "traversal-then-back", "trailing-slash":
+		case "bare-prefix", "bare-prefix-slash", "trailing-slash":
 			return outcome{Status: 404, Body: "404 page not found\n", Type: "text/plain; charset=utf-8", Nosniff: "nosniff"}
+		case "css-leading-slash", "css-double-slash", "css-dot-segment",
+			"traversal-dot-dot", "traversal-nested", "traversal-absolute",
+			"traversal-absolute-etc", "traversal-to-storage", "traversal-then-back",
+			"route-disabled", "route-custom-old-route":
+			return outcome{Status: 404, Body: "<laravel-error:404>", Type: "text/html; charset=utf-8", Nosniff: "nosniff"}
+		case "post-method":
+			return outcome{Status: 405, Body: "<laravel-error:405>", Type: "text/html; charset=utf-8", Nosniff: "nosniff"}
 		}
 		if f.Status >= 400 {
-			body := "404 page not found\n"
-			if f.Status == 405 {
-				body = "Method Not Allowed\n"
-			}
-			return outcome{Status: f.Status, Body: byteString(body), Type: "text/plain; charset=utf-8", Nosniff: "nosniff"}
+			return outcome{Status: f.Status, Body: "404 page not found\n", Type: "text/plain; charset=utf-8", Nosniff: "nosniff"}
 		}
-		return outcome{Status: f.Status, Body: f.Body, Type: f.Headers["content-type"], Nosniff: f.Headers["x-content-type-options"]}
+		return outcome{
+			Status:       f.Status,
+			Body:         f.Body,
+			Type:         f.Headers["content-type"],
+			Nosniff:      f.Headers["x-content-type-options"],
+			CacheControl: f.Headers["cache-control"],
+		}
 	}
 	switch group + "/" + f.ID {
 	case "css/comment-unterminated":
@@ -352,9 +403,15 @@ func referenceOutcome(group string, f, input fixture, listed difference) outcome
 	case "javascript/comment-unterminated", "javascript/string-unterminated":
 		// D8/D9: a malformed literal or comment aborts the JS rewrite.
 		return outcome{Body: input.JS}
+	case "javascript/html-comment-wrap":
+		// D9: an HTML-like single-line JS comment must keep its line break so the next statement still runs.
+		return outcome{Body: "<!--\nvar a=1;"}
 	case "random-javascript/random-javascript-021":
 		// D7: the hashbang must end before the first statement.
 		return outcome{Body: "#!/usr/bin/env node\nobj.key;x=y??z;const q=`tpl ${x} end`;"}
+	case "random-javascript/random-javascript-104":
+		// D7: converting ['x'] to .x preserves word separation before a following keyword.
+		return outcome{Body: "#!/usr/bin/env node\nnew Date().getTime();a\n!b\nvar J=`x${y}`;n[0].x typeof x==='string'"}
 	case "random-html/random-html-audit-001":
 		// D24: the browser's two comment boundaries are both honored.
 		return outcome{Body: "kept"}

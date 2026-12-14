@@ -57,11 +57,11 @@ func hasHash(value string, quoted bool) bool {
 // Ignored matches PHP's minify.ignore against an escaped path, with one URL
 // decode and case-sensitive asterisks. For example, "admin/*" matches "/admin/users".
 func Ignored(escapedPath string, patterns []string) bool {
-	path, err := url.PathUnescape(escapedPath)
+	trimmed := strings.Trim(escapedPath, "/")
+	path, err := url.PathUnescape(trimmed)
 	if err != nil || !utf8.ValidString(path) {
 		return false
 	}
-	path = strings.Trim(path, "/")
 	if path == "" {
 		path = "/"
 	}

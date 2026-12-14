@@ -58,5 +58,18 @@ func bounded(input, output string) string {
 }
 
 func inList(set, token string) bool {
-	return token != "" && len(token) <= len(set) && strings.Contains(" "+set+" ", " "+token+" ")
+	if token == "" || len(token) > len(set) {
+		return false
+	}
+	for i := 0; i < len(set); {
+		end := strings.IndexByte(set[i:], ' ')
+		if end < 0 {
+			return set[i:] == token
+		}
+		if set[i:i+end] == token {
+			return true
+		}
+		i += end + 1
+	}
+	return false
 }

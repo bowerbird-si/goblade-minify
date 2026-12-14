@@ -89,10 +89,9 @@ func (p registration) Register(app *framework.Registrar) error {
 	if cfg.AssetsEnabled {
 		app.Bare(func(router *routing.Router, _ *config.Config) {
 			prefix := "/" + cfg.Assets.Prefix
+			handler := minify.AssetHandler(cfg.Assets)
 			router.Handle("GET "+prefix, http.NotFoundHandler())
-			router.Handle("GET "+prefix+"/{file...}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				minify.WriteAsset(w, r, r.PathValue("file"), cfg.Assets)
-			})).Name(assetRoute)
+			router.Handle("GET "+prefix+"/{file...}", handler).Name(assetRoute)
 		})
 	}
 	return nil

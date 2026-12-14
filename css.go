@@ -254,7 +254,7 @@ func cssSemicolons(source string) string {
 }
 
 func cssName(s string) bool {
-	if s == "" || !ident(s[0]) || digit(s[0]) {
+	if s == "" || s == "-" || !ident(s[0]) || digit(s[0]) || s[0] == '-' && digit(s[1]) {
 		return false
 	}
 	for i := range len(s) {
@@ -434,7 +434,7 @@ func cssEmptyRules(source string) string {
 		u := units[i]
 		if eligible {
 			j := i
-			for j < len(units) && strings.IndexByte(" {}co", units[j].kind) < 0 {
+			for j < len(units) && strings.IndexByte(" {};co", units[j].kind) < 0 {
 				j++
 			}
 			if j > i && j+1 < len(units) && units[j].kind == '{' && units[j+1].kind == '}' {

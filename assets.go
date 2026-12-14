@@ -254,6 +254,15 @@ func AssetHandler(settings AssetSettings) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		if raw := r.RequestURI; raw != "" {
+			if before, _, ok := strings.Cut(raw, "?"); ok {
+				raw = before
+			}
+			if strings.HasSuffix(raw, "/") {
+				http.NotFound(w, r)
+				return
+			}
+		}
 		file, ok := strings.CutPrefix(r.URL.EscapedPath(), "/"+settings.Prefix+"/")
 		if !ok || file == "" {
 			http.NotFound(w, r)

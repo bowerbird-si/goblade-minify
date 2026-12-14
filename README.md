@@ -70,7 +70,7 @@ Install the [Laravel middleware](docs/getting-started.md#laravel-for-go), config
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-10 tests · 1,023 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
+11 tests · 1,023 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

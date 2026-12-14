@@ -174,22 +174,59 @@ func blankRaw(p htmlPart) bool {
 	return p.raw && !p.inside && (p.name == "style" && (trim(p.scriptType) == "" || strings.EqualFold(trim(p.scriptType), "text/css")) || p.name == "script" && jsType(p.scriptType, true)) && trim(p.text) == ""
 }
 
+func matchTemplates(parts []htmlPart) map[int]int {
+	var stack []int
+	var pairs map[int]int
+	for i, p := range parts {
+		if p.protected || p.name != "template" {
+			continue
+		}
+		if p.kind == html.StartTagToken {
+			stack = append(stack, i)
+		} else if p.kind == html.EndTagToken && len(stack) > 0 {
+			open := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			if pairs == nil {
+				pairs = make(map[int]int)
+			}
+			pairs[open] = i
+		}
+	}
+	return pairs
+}
+
 func minifyHTML(parts []htmlPart, options HTMLOptions) string {
 	if options.Policy == PHPPolicy {
 		return phpHTML(parts, options)
 	}
+	return minifyHTMLSlice(parts, 0, matchTemplates(parts), options)
+}
+
+func minifyHTMLSlice(parts []htmlPart, base int, templateEnds map[int]int, options HTMLOptions) string {
 	var out []byte
 	var pending []htmlPart
 	var left htmlPart
 	haveLeft, comment, spaced := false, false, false
 	// Only text emitted after the last visible tag can join into new markup.
 	textStart := 0
-	for _, p := range parts {
+	for i := 0; i < len(parts); i++ {
+		p := parts[i]
 		if removableComment(p, options) {
 			comment = true
 			continue
 		}
 		if blankRaw(p) {
+			continue
+		}
+		if closeAbs, ok := templateEnds[base+i]; ok {
+			closeIdx := closeAbs - base
+			inner := minifyHTMLSlice(parts[i+1:closeIdx], base+i+1, templateEnds, options)
+			pending = append(pending, htmlPart{
+				text: p.text + inner + parts[closeIdx].text,
+				name: "template",
+				kind: html.StartTagToken,
+			})
+			i = closeIdx
 			continue
 		}
 		if htmlInvisiblePart(p) || p.raw && (p.name == "script" || p.name == "style") && !p.inside {
@@ -222,10 +259,17 @@ func minifyHTML(parts []htmlPart, options HTMLOptions) string {
 				continue
 			}
 		}
-		out, _ = htmlGap(out, pending, haveLeft && htmlInline(left, true) && htmlInline(p, false), spaced)
+		out, spaced = htmlGap(out, pending, haveLeft && htmlInline(left, true) && htmlInline(p, false), spaced)
 		pending = pending[:0]
-		out = append(out, htmlPartText(p)...)
-		textStart = len(out)
+		if p.kind == html.TextToken {
+			if comment && !spaced && len(out) > textStart {
+				out = separateHTMLText(out, textStart, p.text)
+			}
+			out = append(out, htmlPartText(p)...)
+		} else {
+			out = append(out, htmlPartText(p)...)
+			textStart = len(out)
+		}
 		left, haveLeft, comment, spaced = p, true, false, false
 	}
 	out, _ = htmlGap(out, pending, false, spaced)

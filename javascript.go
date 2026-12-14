@@ -16,13 +16,13 @@ const jsPunct = "!%&*()-=+[]{}|;:,.<>?/~^"
 const jsDepth = 32
 
 type jsToken struct {
-	text, gap, breakText     string
-	kind                     byte
-	line, header, valueBrace bool
+	text, gap, breakText                                   string
+	kind                                                   byte
+	line, header, valueBrace, postfix, member, fromBracket bool
 }
 
 func jsContinues(t jsToken) bool {
-	return t.kind == 'w' && inList("return typeof instanceof in of new delete void case do else throw yield await", t.text)
+	return t.kind == 'w' && !t.member && inList("return typeof instanceof in of new delete void case do else throw yield await", t.text)
 }
 
 func jsWord(b byte) bool { return word(b) || b == '$' || b >= 128 }
@@ -72,7 +72,7 @@ func jsRegexEnd(s string, i int) int {
 // A failed opaque scan leaves the entire source unchanged.
 func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 	var tokens []jsToken
-	var prev jsToken
+	var prev, prevPrev jsToken
 	type paren struct{ header, functionValue bool }
 	var parens []paren
 	var braces []bool
@@ -127,11 +127,21 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 		}
 		start := at
 		kind := byte('o')
-		header, valueBrace := false, false
+		header, valueBrace, postfix, member := false, false, false, false
 		b := s[at]
 		at++
 		switch {
 		case start == 0 && strings.HasPrefix(s, "#!"):
+			for at < len(s) && jsLine(s, at) == 0 {
+				at++
+			}
+			kind = 'h'
+		case strings.HasPrefix(s[start:], "<!--"):
+			for at < len(s) && jsLine(s, at) == 0 {
+				at++
+			}
+			kind = 'h'
+		case strings.HasPrefix(s[start:], "-->") && (line || prev.kind == 0):
 			for at < len(s) && jsLine(s, at) == 0 {
 				at++
 			}
@@ -159,16 +169,21 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 			}
 		case jsWord(b) && jsLine(s, start) == 0:
 			kind = 'w'
+			member = prev.text == "."
 			for at < len(s) && jsWord(s[at]) && jsLine(s, at) == 0 {
 				at++
 			}
 		case strings.IndexByte(jsPunct, b) >= 0:
 			kind = 'p'
 			switch b {
+			case '+', '-':
+				if gap == "" && !line && prev.kind == 'p' && len(prev.text) == 1 && prev.text[0] == b && jsEnds(prevPrev) {
+					postfix = true
+				}
 			case '(':
 				parens = append(parens, paren{
-					header: inList("if for while with switch catch", prev.text) ||
-						prev.text == "await" && len(tokens) >= 2 && tokens[len(tokens)-2].text == "for",
+					header: !prev.member && (inList("if for while with switch catch", prev.text) ||
+						prev.text == "await" && len(tokens) >= 2 && tokens[len(tokens)-2].text == "for"),
 					functionValue: jsFunctionValue(tokens),
 				})
 			case ')':
@@ -176,12 +191,10 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 					header, closedFunctionValue, parens = parens[n-1].header, parens[n-1].functionValue, parens[:n-1]
 				}
 			case '{':
-				value := inList("= ( [ , : return", prev.text) && !(line && prev.text == "return") ||
+				value := prev.kind == 'p' && inList("= ( [ , : ? | & ^ ! ~ + - * / % < >", prev.text) ||
+					prev.kind == 'w' && !prev.member && inList("return throw yield await typeof void delete in instanceof of case new", prev.text) && !(line && inList("return throw yield", prev.text)) ||
 					prev.text == ")" && closedFunctionValue ||
 					prev.kind == 'w' && jsClassValue(tokens)
-				if len(tokens) >= 2 && prev.text == ">" && tokens[len(tokens)-2].text == "=" {
-					value = true
-				}
 				braces = append(braces, value)
 			case '}':
 				if n := len(braces); n > 0 {
@@ -194,9 +207,20 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 		if at < 0 {
 			return nil, -1
 		}
-		token := jsToken{s[start:at], gap, breakText, kind, line, header, valueBrace}
+		token := jsToken{
+			text:       s[start:at],
+			gap:        gap,
+			breakText:  breakText,
+			kind:       kind,
+			line:       line,
+			header:     header,
+			valueBrace: valueBrace,
+			postfix:    postfix,
+			member:     member,
+		}
 		tokens = append(tokens, token)
 		if kind != 'c' {
+			prevPrev = prev
 			prev = token
 		}
 	}
@@ -238,7 +262,12 @@ func jsExpressionHead(tokens []jsToken, at int) bool {
 	if at > 0 && tokens[at-1].text == "async" {
 		at--
 	}
-	return at > 0 && inList("= ( [ , : return ?", tokens[at-1].text)
+	if at == 0 {
+		return false
+	}
+	prev := tokens[at-1]
+	return prev.kind == 'p' && inList("= ( [ , : ? | & ^ ! ~ + - * / % < >", prev.text) ||
+		prev.kind == 'w' && !prev.member && inList("return throw yield await typeof void delete in instanceof of case new", prev.text)
 }
 
 func jsFirstBreak(s string) string {
@@ -288,15 +317,18 @@ func jsTemplate(s string, start, depth int, out *strings.Builder, collapse bool)
 
 func jsEnds(t jsToken) bool {
 	return t.kind == 's' || t.kind == 'r' || t.kind == 't' || t.kind == 'w' && !jsContinues(t) ||
-		t.kind == 'p' && (inList(") ]", t.text) || t.valueBrace)
+		t.kind == 'p' && (inList(") ]", t.text) || t.valueBrace || t.postfix)
 }
 
 func jsASI(left, right jsToken) bool {
-	if left.kind == 'h' || inList("return throw yield break continue", left.text) {
+	if left.kind == 'h' {
+		return true
+	}
+	if !left.member && inList("return throw yield break continue", left.text) {
 		return !inList("; }", right.text)
 	}
 	if jsEnds(left) {
-		if right.kind == 'w' && !inList("else in instanceof of", right.text) ||
+		if right.kind == 'w' && !inList("in instanceof of", right.text) ||
 			right.kind == 'p' && inList("( [ { + - / ! ~", right.text) || strings.ContainsRune("srt", rune(right.kind)) {
 			return true
 		}
@@ -364,7 +396,7 @@ func rewriteJS(out *strings.Builder, tokens []jsToken, depth int, collapse bool)
 			switch {
 			case t.line && (jsASI(meaningful, t) || t.kind == 'c' && (jsEnds(meaningful) || meaningful.kind == 'p' && meaningful.text == "}" && meaningful.valueBrace)):
 				if !collapse && t.gap != "" && jsFirstBreak(t.gap) != "" &&
-					t.kind == 'w' && last.kind != 'p' && last.kind != 's' {
+					t.kind == 'w' && last.kind != 'p' && last.kind != 's' && !last.fromBracket {
 					out.WriteString(t.gap)
 				} else {
 					out.WriteString(t.breakText)
@@ -389,12 +421,13 @@ func rewriteJS(out *strings.Builder, tokens []jsToken, depth int, collapse bool)
 		case !collapse && t.kind == 's' && t.text[0] == '\'' && inList("{ ,", last.text) && next.text == ":" && jsKey(t.text[1:len(t.text)-1]):
 			out.WriteString(t.text[1 : len(t.text)-1])
 		case !collapse && t.text == "[" && next.kind == 's' && i+2 < len(tokens) && tokens[i+2].text == "]" &&
-			(last.kind == 'w' && !digit(last.text[0]) && !jsContinues(last) || inList(") ]", last.text)) &&
+			(last.kind == 'w' && !digit(last.text[0]) && !jsContinues(last) || last.text == "]" || last.text == ")" && !last.header) &&
 			jsIdentifier(next.text[1:len(next.text)-1]):
+			prop := next.text[1 : len(next.text)-1]
 			out.WriteByte('.')
-			out.WriteString(next.text[1 : len(next.text)-1])
+			out.WriteString(prop)
 			i += 2
-			t = tokens[i]
+			t = jsToken{text: prop, kind: 'w', member: true, fromBracket: true}
 		default:
 			out.WriteString(t.text)
 		}
