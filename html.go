@@ -199,15 +199,65 @@ func minifyHTML(parts []htmlPart, options HTMLOptions) string {
 	if options.Policy == PHPPolicy {
 		return phpHTML(parts, options)
 	}
-	return string(minifyHTMLInto(nil, parts, matchTemplates(parts), options, false))
+	chunks := make([]string, 0, len(parts))
+	emitHTML(parts, 0, matchTemplates(parts), options, &chunks)
+	total := 0
+	for _, c := range chunks {
+		total += len(c)
+	}
+	var out strings.Builder
+	out.Grow(total)
+	for _, c := range chunks {
+		out.WriteString(c)
+	}
+	return out.String()
 }
 
-func minifyHTMLInto(out []byte, parts []htmlPart, templateEnds map[int]int, options HTMLOptions, inTemplate bool) []byte {
-	var pending []htmlPart
+type pendingSlot struct {
+	chunkIdx int
+	comment  bool
+}
+
+func emitHTML(parts []htmlPart, base int, templateEnds map[int]int, options HTMLOptions, chunks *[]string) {
+	var pending []pendingSlot
 	var left htmlPart
 	haveLeft, comment, spaced := false, false, false
-	// Only text emitted after the last visible tag can join into new markup.
-	textStart := len(out)
+	// Only contiguous text chunks emitted after the last non-text chunk can join into new markup.
+	textStart := len(*chunks)
+
+	flushGap := func(keep bool) {
+		keptComment := false
+		for _, slot := range pending {
+			if slot.comment {
+				keptComment = true
+				break
+			}
+		}
+		for _, slot := range pending {
+			if slot.chunkIdx >= 0 {
+				if keep && (!spaced || keptComment) {
+					(*chunks)[slot.chunkIdx] = " "
+					spaced = true
+				}
+			} else {
+				spaced = false
+			}
+		}
+		pending = pending[:0]
+	}
+
+	reserveSpace := func() {
+		idx := len(*chunks)
+		*chunks = append(*chunks, "")
+		pending = append(pending, pendingSlot{chunkIdx: idx})
+	}
+
+	emitOpaque := func(text string, isComment bool) {
+		*chunks = append(*chunks, text)
+		textStart = len(*chunks)
+		pending = append(pending, pendingSlot{chunkIdx: -1, comment: isComment})
+	}
+
 	for i := 0; i < len(parts); i++ {
 		p := parts[i]
 		if removableComment(p, options) {
@@ -217,85 +267,104 @@ func minifyHTMLInto(out []byte, parts []htmlPart, templateEnds map[int]int, opti
 		if blankRaw(p) {
 			continue
 		}
-		if !inTemplate {
-			if closeIdx, ok := templateEnds[i]; ok {
-				tpl := make([]byte, 0, len(p.text)+len(parts[closeIdx].text))
-				tpl = append(tpl, htmlPartText(p)...)
-				tpl = minifyHTMLInto(tpl, parts[i+1:closeIdx], nil, options, true)
-				tpl = append(tpl, htmlPartText(parts[closeIdx])...)
-				pending = append(pending, htmlPart{
-					text:      string(tpl),
-					kind:      html.TextToken,
-					protected: true,
-				})
-				i = closeIdx
-				continue
-			}
+		if closeAbs, ok := templateEnds[base+i]; ok {
+			closeIdx := closeAbs - base
+			*chunks = append(*chunks, htmlPartText(p))
+			emitHTML(parts[i+1:closeIdx], base+i+1, templateEnds, options, chunks)
+			*chunks = append(*chunks, htmlPartText(parts[closeIdx]))
+			textStart = len(*chunks)
+			pending = append(pending, pendingSlot{chunkIdx: -1})
+			i = closeIdx
+			continue
 		}
 		if htmlInvisiblePart(p) || p.raw && (p.name == "script" || p.name == "style") && !p.inside {
-			pending = append(pending, p)
+			emitOpaque(htmlPartText(p), p.kind == html.CommentToken)
 			continue
 		}
 		if p.kind == html.TextToken && !p.protected && !p.raw {
 			if trim(p.text) == "" {
-				pending = append(pending, p)
+				reserveSpace()
 				continue
 			}
 			if !strings.ContainsRune(p.text, '\v') {
 				leading := len(p.text) > 0 && space(p.text[0])
 				trailing := len(p.text) > 0 && space(p.text[len(p.text)-1])
 				if leading {
-					pending = append(pending, htmlPart{text: " ", kind: html.TextToken})
+					reserveSpace()
 				}
 				p.text = collapseHTMLSpace(trim(p.text))
-				out, spaced = htmlGap(out, pending, haveLeft && htmlInline(left, true) && htmlInline(p, false), spaced)
-				pending = pending[:0]
-				if comment && !spaced && len(out) > textStart {
-					out = separateHTMLText(out, textStart, p.text)
+				flushGap(haveLeft && htmlInline(left, true) && htmlInline(p, false))
+				if comment && !spaced {
+					separateHTMLChunks(chunks, textStart, p.text)
 				}
-				out = append(out, p.text...)
+				*chunks = append(*chunks, p.text)
 				spaced = false
 				if trailing {
-					pending = append(pending, htmlPart{text: " ", kind: html.TextToken})
+					reserveSpace()
 				}
 				left, haveLeft, comment = p, true, false
 				continue
 			}
 		}
-		out, spaced = htmlGap(out, pending, haveLeft && htmlInline(left, true) && htmlInline(p, false), spaced)
-		pending = pending[:0]
+		flushGap(haveLeft && htmlInline(left, true) && htmlInline(p, false))
 		if p.kind == html.TextToken {
-			if comment && !spaced && len(out) > textStart {
-				out = separateHTMLText(out, textStart, p.text)
+			if comment && !spaced {
+				separateHTMLChunks(chunks, textStart, p.text)
 			}
-			out = append(out, htmlPartText(p)...)
+			*chunks = append(*chunks, htmlPartText(p))
 		} else {
-			out = append(out, htmlPartText(p)...)
-			textStart = len(out)
+			*chunks = append(*chunks, htmlPartText(p))
+			textStart = len(*chunks)
 		}
 		left, haveLeft, comment, spaced = p, true, false, false
 	}
-	out, _ = htmlGap(out, pending, false, spaced)
-	return out
+	flushGap(false)
 }
 
-func htmlGap(out []byte, pending []htmlPart, keep, spaced bool) ([]byte, bool) {
-	keptComment := false
-	for _, p := range pending {
-		keptComment = keptComment || p.kind == html.CommentToken
+func separateHTMLChunks(chunks *[]string, start int, right string) {
+	if right == "" {
+		return
 	}
-	for _, p := range pending {
-		if p.kind == html.TextToken && !p.raw && !p.protected {
-			if keep && (!spaced || keptComment) {
-				out = append(out, ' ')
-				spaced = true
+	// Find the last non-empty chunk since start.
+	lastIdx := len(*chunks) - 1
+	for lastIdx >= start && (*chunks)[lastIdx] == "" {
+		lastIdx--
+	}
+	if lastIdx < start {
+		return
+	}
+	last := (*chunks)[lastIdx]
+	if last[len(last)-1] == '<' && (alpha(right[0]) || strings.IndexByte("!?/", right[0]) >= 0) {
+		(*chunks)[lastIdx] = last[:len(last)-1] + "&lt;"
+		return
+	}
+	if last[len(last)-1] == '&' && (alpha(right[0]) || right[0] == '#') {
+		(*chunks)[lastIdx] = last[:len(last)-1] + "&amp;"
+		return
+	}
+	if !word(right[0]) && right[0] != ';' {
+		return
+	}
+	// A partial named or numeric character reference stays separated by a
+	// zero-width comment. Bound the lookback per join.
+	checked := 0
+	for ci := lastIdx; ci >= start && checked < 64; ci-- {
+		s := (*chunks)[ci]
+		for j := len(s) - 1; j >= 0 && checked < 64; j-- {
+			b := s[j]
+			if b == '&' {
+				*chunks = append(*chunks, "<!---->")
+				return
 			}
-		} else {
-			out = append(out, htmlPartText(p)...)
-			spaced = false
+			if !word(b) && b != '#' {
+				return
+			}
+			checked++
 		}
 	}
-	return out, spaced
+	if checked >= 64 {
+		*chunks = append(*chunks, "<!---->")
+	}
 }
 
 func separateHTMLText(out []byte, start int, right string) []byte {

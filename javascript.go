@@ -73,7 +73,10 @@ func jsRegexEnd(s string, i int) int {
 func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 	var tokens []jsToken
 	var prev, prevPrev jsToken
-	type paren struct{ header, forHeader, functionValue bool }
+	type paren struct {
+		header, forHeader, sawSemi, functionValue bool
+		braceDepth                                int
+	}
 	var parens []paren
 	var braces []bool
 	closedFunctionValue := false
@@ -180,6 +183,10 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 				if gap == "" && !line && prev.kind == 'p' && len(prev.text) == 1 && prev.text[0] == b && jsEnds(prevPrev) {
 					postfix = true
 				}
+			case ';':
+				if n := len(parens); n > 0 && parens[n-1].forHeader && len(braces) == parens[n-1].braceDepth {
+					parens[n-1].sawSemi = true
+				}
 			case '(':
 				forHeader := !prev.member && (prev.text == "for" ||
 					prev.text == "await" && len(tokens) >= 2 && tokens[len(tokens)-2].text == "for")
@@ -187,6 +194,7 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 					header:        forHeader || !prev.member && inList("if while with switch catch", prev.text),
 					forHeader:     forHeader,
 					functionValue: jsFunctionValue(tokens),
+					braceDepth:    len(braces),
 				})
 			case ')':
 				if n := len(parens); n > 0 {
@@ -219,7 +227,7 @@ func scanJS(s string, at, depth int, expression bool) ([]jsToken, int) {
 			valueBrace: valueBrace,
 			postfix:    postfix,
 			member:     member,
-			inFor:      len(parens) > 0 && parens[len(parens)-1].forHeader,
+			inFor:      len(parens) > 0 && parens[len(parens)-1].forHeader && !parens[len(parens)-1].sawSemi && len(braces) == parens[len(parens)-1].braceDepth,
 		}
 		tokens = append(tokens, token)
 		if kind != 'c' {

@@ -237,6 +237,8 @@ func TestGateRegressions(t *testing.T) {
 		{"html-comment-then-regex", "<!--\n/a +b/.test('a b')", "<!--\n/a +b/.test('a b')"},
 		{"bracket-to-dot-no-space-keyword", "obj['x']in map", "obj.x in map"},
 		{"postfix-inc-then-of-call", "x++\nof()", "x++\nof()"},
+		{"for-arrow-body-of-call", "for (let f = () => {x++\nof()}; ; ) break;", "for(let f=()=>{x++\nof()};;)break;"},
+		{"for-of-loop", "for (let x\nof items) f(x)", "for(let x\nof items)f(x)"},
 	}
 	for _, tc := range jsCases {
 		t.Run("js/"+tc.name, func(t *testing.T) {
@@ -268,6 +270,7 @@ func TestGateRegressions(t *testing.T) {
 		{"template-inner-minifies", "a <template><div>  hi  </div></template>b", "a <template><div>hi</div></template>b"},
 		{"template-preserves-pre", "<template><pre>a  b</pre></template>", "<template><pre>a  b</pre></template>"},
 		{"template-preserves-pre-inline", "a <template><pre>a  b</pre></template>b", "a <template><pre>a  b</pre></template>b"},
+		{"nested-template-inline-space", "<template>a <template><div></div></template>b</template>", "<template>a <template><div></div></template>b</template>"},
 	}
 	for _, tc := range htmlCases {
 		t.Run("html/"+tc.name, func(t *testing.T) {
