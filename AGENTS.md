@@ -2,7 +2,7 @@
 
 Go port of fahlisaputra/laravel-minify: minify HTML responses, inline CSS and inline JS, and serve minified CSS and JS assets.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/8b416dfc6a2a946a566c0adb7120f54e441435e9/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/62b7940cd78680f24d5d96e5f58a3fd860b00ba8/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 

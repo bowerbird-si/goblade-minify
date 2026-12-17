@@ -5,13 +5,13 @@ go 1.27
 toolchain go1.27.5
 
 require (
-	github.com/bowerbird-si/goblade v0.8.0
-	go.laravel.com v0.3.0
+	github.com/bowerbird-si/goblade v0.9.0
+	go.laravel.com v0.4.0
 	golang.org/x/net v0.64.0
 )
 
 require (
-	github.com/bowerbird-si/laravel-go-format v0.2.0 // indirect
+	github.com/bowerbird-si/laravel-go-format v0.3.0 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dlclark/regexp2 v1.11.5 // indirect

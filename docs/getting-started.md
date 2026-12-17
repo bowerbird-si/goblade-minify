@@ -2,7 +2,7 @@
 
 Install goblade-minify in Go and run the document pipeline on an HTML page, then register the middleware in a Laravel for Go application.
 
-Use Go 1.27 or newer. The Laravel adapter targets Laravel for Go v0.3.0 and the Blade helper targets goblade v0.8.0.
+Use Go 1.27 or newer. The Laravel adapter targets Laravel for Go v0.4.0 and the Blade helper targets goblade v0.9.0.
 
 ```sh
 go get github.com/bowerbird-si/goblade-minify
